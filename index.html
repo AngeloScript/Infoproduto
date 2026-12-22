@@ -299,20 +299,25 @@ fbq('init', '4651494248471453');
 fbq('track', 'PageView');
 fbq('track', 'ViewContent');
 document.addEventListener('click', function(event) {
-  var link = event.target.closest('a[data-plan="basico"], a[data-plan="premium"]');
-  if (!link) return;
-  fbq('track', 'InitiateCheckout', {
-    content_name: link.getAttribute('data-plan') === 'premium' ? 'Plan Premium' : 'Plan Básico'
+  if (!event.target || typeof event.target.closest !== 'function') return;
+  var link = event.target.closest('a[data-plan][href]');
+  if (!link || typeof window.fbq !== 'function') return;
+  var plan = link.getAttribute('data-plan');
+  var href = link.getAttribute('href');
+  if (!((plan === 'premium' && href === 'https://pay.cakto.com.br/4x6s6w9') ||
+        (plan === 'basico' && href === 'https://pay.cakto.com.br/yddzq3g'))) return;
+  window.fbq('track', 'InitiateCheckout', {
+    content_name: plan === 'premium' ? 'Plan Premium' : 'Plan Básico'
   });
-});
+}, true);
 </script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=4651494248471453&ev=PageView&noscript=1"
-/></noscript>
 <!-- End Meta Pixel -->
 
 </head>
 <body>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=4651494248471453&ev=PageView&noscript=1"
+/></noscript>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
  <symbol id="cruz" viewBox="0 0 32 32"><path d="M16 2v28m-9-19h18M8 4l3 3m10 0 3-3M8 19l3-4m10 0 3 4"/></symbol>
  <symbol id="libro" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
