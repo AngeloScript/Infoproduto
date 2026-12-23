@@ -303,7 +303,7 @@ document.addEventListener('click', function(event) {
   var link = event.target.closest('a[data-plan][href]');
   if (!link || typeof window.fbq !== 'function') return;
   var plan = link.getAttribute('data-plan');
-  var href = link.getAttribute('href');
+  var href = link.getAttribute('href').split(/[?#]/, 1)[0];
   if (!((plan === 'premium' && href === 'https://pay.cakto.com.br/4x6s6w9') ||
         (plan === 'basico' && href === 'https://pay.cakto.com.br/yddzq3g'))) return;
   window.fbq('track', 'InitiateCheckout', {
@@ -868,5 +868,51 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
+<script>
+/* Cakto: forward only UTMs received in the current landing-page URL.
+   Keep the analytics integrations enabled, but do not use their stored/default UTMs. */
+(() => {
+  "use strict";
+  const checkoutUrls = {
+    premium: "https://pay.cakto.com.br/4x6s6w9",
+    basico: "https://pay.cakto.com.br/yddzq3g"
+  };
+  const allowedUtms = new Set([
+    "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"
+  ]);
+  const checkoutLinks = Array.from(document.querySelectorAll(
+    'a[data-plan="premium"][href], a[data-plan="basico"][href]'
+  ));
+
+  function syncCheckoutLinks() {
+    const incoming = new URLSearchParams(window.location.search);
+    const forwarded = new URLSearchParams();
+    for (const [name, value] of incoming) {
+      if (allowedUtms.has(name)) forwarded.append(name, value);
+    }
+    const query = forwarded.toString();
+    for (const link of checkoutLinks) {
+      const base = checkoutUrls[link.dataset.plan];
+      const expected = base + (query ? "?" + query : "");
+      if (link.getAttribute("href") !== expected) {
+        link.setAttribute("href", expected);
+      }
+    }
+  }
+
+  syncCheckoutLinks();
+  // Async tracking integrations can rewrite href after initialization.
+  const observer = new MutationObserver(syncCheckoutLinks);
+  for (const link of checkoutLinks) {
+    observer.observe(link, { attributes: true, attributeFilter: ["href"] });
+  }
+  window.addEventListener("load", syncCheckoutLinks);
+  window.addEventListener("pageshow", syncCheckoutLinks);
+  window.addEventListener("popstate", syncCheckoutLinks);
+  // Restore the URL before click tracking and again before default navigation.
+  window.addEventListener("click", syncCheckoutLinks, true);
+  window.addEventListener("click", syncCheckoutLinks);
+})();
+</script>
 </body>
 </html>
